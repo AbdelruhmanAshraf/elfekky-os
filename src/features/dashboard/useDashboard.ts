@@ -330,6 +330,15 @@ export function useDashboard() {
     conflictedPages: new Set(
       state.queue.filter((m) => m.state === "conflict").map((m) => m.pageId),
     ) as ReadonlySet<string>,
+    /**
+     * Page IDs whose queued completion has exhausted its retry budget.
+     *
+     * Without this the row rendered completely unmarked once the cap was hit, so
+     * the one state the user must act on was the only one invisible on the line.
+     */
+    failedPages: new Set(
+      state.queue.filter((m) => m.state === "failed").map((m) => m.pageId),
+    ) as ReadonlySet<string>,
     /** THE canonical sync state. Every consumer renders fields off this. */
     syncState: deriveSyncState({
       phase: state.phase,

@@ -19,6 +19,7 @@ interface Props {
   pending: ReadonlySet<string>;
   pendingCompletions: ReadonlySet<string>;
   conflictedPages: ReadonlySet<string>;
+  failedPages: ReadonlySet<string>;
   onComplete: (actionId: string) => void;
 }
 
@@ -35,6 +36,7 @@ export function MissionList({
   pending,
   pendingCompletions,
   conflictedPages,
+  failedPages,
   onComplete,
 }: Props) {
   if (loading && actions.length === 0) {
@@ -70,22 +72,25 @@ export function MissionList({
         const busy = pending.has(action.id);
         const awaitingSync = pendingCompletions.has(action.id);
         const conflicted = conflictedPages.has(action.id);
+        const failed = failedPages.has(action.id);
         const due = dueLabel(action.due);
         const isP0 = action.priority === "P0";
 
         const markerClass = conflicted
           ? "conflict"
-          : awaitingSync
-            ? "pending"
-            : isP0
-              ? "active"
-              : "";
+          : failed
+            ? "failed"
+            : awaitingSync
+              ? "pending"
+              : isP0
+                ? "active"
+                : "";
 
         return (
           <li
             className={`mission${awaitingSync ? " isPending" : ""}${
               conflicted ? " isConflict" : ""
-            }`}
+            }${failed ? " isFailed" : ""}`}
             key={action.id}
           >
             <span className="mIndex" aria-hidden="true">
@@ -116,6 +121,7 @@ export function MissionList({
                 <span className={`marker ${markerClass}`} aria-hidden="true" />
                 {awaitingSync ? <span className="amber">⧗ pending sync</span> : null}
                 {conflicted ? <span className="red">⚠ conflict</span> : null}
+                {failed && !conflicted ? <span className="red">✕ sync failed</span> : null}
                 <span className={isP0 ? "hot" : undefined}>{action.priority}</span>
                 {action.deepWork ? <span>⊘ deep work</span> : null}
                 <AutoText>{action.area}</AutoText>

@@ -667,6 +667,12 @@ code {
   background: var(--crit);
   border-color: var(--crit);
 }
+/* Hollow, unlike conflict's filled diamond: the write never landed at all, so
+   the marker is deliberately an outline rather than a solid state. */
+.marker.failed {
+  background: transparent;
+  border-color: var(--crit);
+}
 
 .mission.isPending .mTitle {
   color: var(--text-2);
@@ -675,7 +681,8 @@ code {
   text-decoration-color: var(--text-3);
 }
 
-.mission.isConflict .mTitle {
+.mission.isConflict .mTitle,
+.mission.isFailed .mTitle {
   text-decoration: none;
   color: var(--text);
 }

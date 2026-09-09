@@ -110,6 +110,7 @@ export function HomeView({ dashboard }: Props) {
               pending={pending}
               pendingCompletions={dashboard.pendingCompletions}
               conflictedPages={dashboard.conflictedPages}
+              failedPages={dashboard.failedPages}
               onComplete={(id) => void completeAction(id)}
             />
           </section>
