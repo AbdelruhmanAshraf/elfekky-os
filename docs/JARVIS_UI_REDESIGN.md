@@ -522,3 +522,205 @@ it adds no data path.
 4. ≤ 3 idle animations; idle CPU < 1%.
 5. No overlap or horizontal scroll at 1100 / 1280 / 1360 / 1440 px.
 6. The screenshot is identifiable as Abdelrahman's Jarvis with all text removed.
+
+---
+
+# 19. Reference V2 — Command Center Target
+
+Sections 1–18 describe V1, which was approved functionally and rejected visually for
+being **too flat and editorial**: correct instrumentation language, but arranged as an
+essay — a headline number, a rule, a list, a rule. V2 keeps every V1 principle
+(hairlines, low radius, restrained cyan, mono for numerals) and changes the
+*composition* from editorial to **instrument cluster**.
+
+One V1 rule is explicitly retired here: *"no panels"*. That was an over-correction.
+The enemy was the generic SaaS **card** — 16px radius, soft shadow, floating grey
+rectangle — not the panel as such. A panel that reads as a housing for an instrument
+is correct and is what makes density legible.
+
+## 19.1 What the reference adds over V1
+
+| # | Reference quality | V1 state | V2 requirement |
+|---|---|---|---|
+| 1 | Dominant AI/Core centre | 132px Core, one of several equals | Large Core, unambiguous focal point |
+| 2 | Spatial visualization | text + 1px rules | orbital rings, mesh, nodes, segmented arcs |
+| 3 | Compact panels *around* the Core | two columns of prose | multi-panel cluster framing the Core |
+| 4 | Telemetry that feels alive | 3 idle animations, all on the Core | motion distributed, still ≤ budget |
+| 5 | Command-center composition | 3-column grid | Core-centric radial composition |
+| 6 | Dense but organised | large dark voids | density by grouping, never by shrinking type |
+| 7 | Bottom command area tied to the Core | detached console strip | console visually continuous with the Core |
+| 8 | Local system / AI / memory states | absent | honest status stack |
+| 9 | Technical instrumentation | partial | corner ticks, micro labels, dividers |
+| 10 | Identity before reading | achieved in V1 | preserved and strengthened |
+
+## 19.2 Element mapping — reference → Elfekky OS
+
+Authoritative mapping. Anything not in this table is not built.
+
+| Reference element | Elfekky OS V2 | Data source | Status |
+|---|---|---|---|
+| AI Core Overview | OS status stack | Notion / Cache / Queue real; Core / Voice / Social honest placeholders | **Now** |
+| Giant JARVIS globe | Elfekky Core | `syncState.kind`, queue counts, North Star % | **Now** |
+| Live Intelligence Feed | LIVE SIGNALS | derived from `actions` + `projects` + queue | **Now (deterministic)** |
+| Mission Timeline | Big 3 mission lines | `selectBig3(actions)` | **Now** (kept from V1) |
+| Quick Commands | Sync / Today / Projects / Review / focus console | existing handlers only | **Now** |
+| LLM Status | Ollama / model / agent | see §19.5 — status-only | **Now, status-only** |
+| Talk to Jarvis | command console | `⌘K`, text only | **Now, text-only** |
+| System Monitor (CPU/RAM/Disk) | local telemetry | needs Rust probe | **Phase 2.4** |
+| Active Agents | agent tool activity | needs Agent | **Phase 3** |
+| Memory Insights | Feedback / Review + agent memory | needs Feedback DB, then Agent | **Phase 2.6 / 3** |
+| Social feed | Instagram / DMs / comments | needs Zernio adapter | **Phase 2.5** |
+
+## 19.3 Real data available *today*
+
+Everything V2 renders must come from this list. It is the complete inventory.
+
+From `ActionItem`: `title`, `area`, `status`, `priority`, `big3`, `deepWork`, `due`,
+`energy`, `projectName`. From `ProjectItem`: `title`, `area`, `status`, `priority`,
+`nextAction`, `waitingFor`, `cashCollected`, `revenuePotential`. From
+`DashboardSnapshot`: `source`, `syncedAt`, `warnings`. From `CanonicalSyncState`:
+`kind`, `label`, `detail`, `tone`, `showingCache`, `busy`, `pendingCount`,
+`conflictCount`, `failedCount`, `queueLabel`. From `config`: `sprintDay`,
+`sprintPercent`, `nextReview`, `NORTH_STAR_EGP`.
+
+Core ring data therefore resolves to: cash `35,500 / 250,000` and its 14.2% arc,
+sprint `Day 3 / 90`, `BIG 3 3 active`, active project count, queue count, next review.
+No metric outside this inventory may appear, in any state.
+
+## 19.4 LIVE SIGNALS — deterministic, not AI
+
+A pure function over the existing snapshot. Rules only, no inference, and the panel
+must never be labelled or described as reasoning. Rule set, in priority order:
+
+1. `conflictCount > 0` → conflict needs review (critical)
+2. `failedCount > 0` → completion never reached Notion (critical)
+3. project with non-empty `waitingFor` → "<project> is blocked on <waitingFor>"
+4. `due` in the past and `status != "Done"` → overdue action
+5. count of `P0` + `status != "Done"` → "N P0 actions remain"
+6. project with `revenuePotential > 0` and `cashCollected == 0` → cash-critical
+7. North Star gap → "214,500 EGP to target"
+8. `nextReview` → "Next review: Sunday"
+9. `pendingCount > 0` → waiting to sync; else "Queue clear"
+
+Each signal carries a severity (`critical` / `warn` / `info`) driving colour, plus a
+glyph, so severity is never colour-alone. When no rule fires above `info` the panel
+says so plainly rather than padding itself.
+
+## 19.5 Honesty ledger — what V2 may and may not claim
+
+The rule: **a status may only assert what the running code actually observed.**
+
+| Panel line | Permitted V2 text | Forbidden |
+|---|---|---|
+| Notion | `LIVE` / `CACHED` / `FAILED` (from `syncState`) | `SYNCED` when degraded |
+| Cache | `CURRENT` / `REFRESHING` / `SERVING` | — |
+| Queue | `0` / `N PENDING` / `CONFLICT` / `FAILED` | hiding a non-zero queue |
+| Local Core | `NOT CONNECTED` | `DETECTED`, `ACTIVE`, `READY` |
+| Model | `gemma4:e4b · CONFIGURED, NOT LOADED` | `LOADED`, `RUNNING` |
+| Agent | `NOT CONNECTED` | `IDLE`, `THINKING` |
+| Voice | `NOT CONFIGURED` | `LISTENING`, `READY` |
+| Social | `NOT INTEGRATED · PHASE 2.5` | `LIVE`, any follower count |
+
+**Ollama specifically.** The brief asked for `LOCAL CORE — Ollama detected`. V2 must
+**not** print that: V2 has no probe, and a probe is exactly what Phase 2.4 adds. This
+was checked, not assumed — `127.0.0.1:11434` is not reachable as of 2026-09-09, so
+`Detected` would have been false as well as unverified. V2 shows the model as
+*configured* (a fact from local config) and the core as `NOT CONNECTED` (a fact about
+this build). `gemma4:e4b` may be named because naming a configured intent is honest;
+asserting it is loaded is not.
+
+## 19.6 Panel material
+
+Instrumentation housing, not cards.
+
+- Border `1px solid var(--line-2)`; a panel that is *active* may raise one edge to
+  `--core` at low alpha. Never a full cyan outline on every panel.
+- Radius `0–2px`. Corner detail via `clip-path` cut or 6px corner ticks, not radius.
+- Fill: a single flat step above the environment (`--panel`), no gradient, **no
+  `backdrop-filter`**, no shadow.
+- Header: mono, `--t-tick`, uppercase, letter-spaced, sitting **on** the top hairline
+  with the rule broken around it — the V1 caption-on-rule device, reused.
+- Internal dividers are hairlines, never nested boxes.
+- Edge glow only on a genuinely active element, ≤ 0.12 alpha, ≤ 8px spread.
+
+## 19.7 Density
+
+Target roughly double V1's information per screen, achieved structurally:
+
+- compact rows at 22–26px, not shrunken type — the 11px floor from
+  `docs/UI_UX_DIRECTION.md` §3 stands
+- label/value grids instead of sentences
+- grouping into panels rather than vertical stacking
+- the large dark voids in V1's core column (below SYSTEMS, and the context column
+  tail) are what the new panels occupy
+
+## 19.8 Core geometry (V2)
+
+Scales the V1 spec up; same technique, no new one.
+
+- ~360px rendered, `viewBox 0 0 200 200`, one `<svg>`, one `role="img"`
+- **Sphere illusion, 2D only:** 3 latitude ellipses of decreasing `ry` + 2 longitude
+  ellipses of decreasing `rx`, all at low opacity. Depth from ellipse ratio, never
+  from a 3D transform.
+- Rings: outer segmented telemetry ring (ticks via `stroke-dasharray`), the North Star
+  arc ring (V1's 260° segmented arc, retained), an orbit ring carrying 2–3 nodes
+- Nucleus: filled circle, one `breathe` animation, tone from `syncState`
+- Orbiting nodes: small circles on a `rotate` transform of a single group — one
+  animation drives all nodes, not one per node
+- Radial mesh: static `<line>` spokes at ≤ 0.06 opacity — **zero cost**, no animation
+- Centre identity `ELFEKKY / CORE` in the arc's bottom gap (V1 fixed the overlap bug
+  by moving the hub there; keep that)
+
+## 19.9 Performance budget (V2)
+
+Machine is an Intel i7 / 16GB with integrated graphics, and Gemma will later claim a
+large share of RAM. The budget therefore **does not grow** with the visual ambition:
+
+- **≤ 5 idle animations total** (V1 had 3; V2 adds at most the orbit group and the
+  telemetry ring sweep). Every added animation must be `transform` or `opacity` only.
+- Animate **groups, not members** — one rotating `<g>` for all orbit nodes.
+- Still banned: WebGL, canvas render loop, particles, `backdrop-filter`,
+  `filter: blur`, `position: fixed`, and any `box-shadow` large enough to force a
+  wide repaint.
+- Static geometry (mesh spokes, ticks, latitude arcs) is free and is the preferred way
+  to buy visual richness — prefer more static structure over more motion.
+- `prefers-reduced-motion` must disable **all** of them; the §14 rule that every
+  animation selector appears in the reduce block is a hard gate, verified by mapping
+  each `animation:` declaration to its selector.
+- CSS may grow; a bundle regression beyond ~+8 kB raw needs justification.
+
+## 19.10 Preserved without change
+
+Non-negotiable, and the regression gate for V2: Notion live, SQLite read cache,
+offline complete-action queue, pending / conflict / `sync failed` mission semantics,
+`deriveSyncState` as the single source of sync truth, existing domain models, the
+Rust-only token boundary, `dir="auto"` and the bidi separator strategy, keyboard
+navigation, and reduced motion. **No file under `src-tauri/`, `providers/`,
+`integrations/` or `types/` is touched** — V2 is frontend composition only.
+
+## 19.11 Deferred — Phase 2.4 proposal: Local Telemetry
+
+Not in V2. Documented here as the next mini-slice because it is what makes the
+reference's System Monitor honest rather than decorative, and because it is the
+prerequisite for `LOCAL CORE — DETECTED`.
+
+Scope: one Rust command returning CPU load, total/available RAM, free disk on the
+data volume, and whether the Ollama daemon answers on `127.0.0.1:11434` (plus which
+model is resident, if it does). Local APIs only — no external service, no new table,
+polled on a slow interval rather than a tick, and rendered as compact bars. It is
+genuinely useful here rather than ornamental: it tells Abdelrahman whether there is
+headroom to load Gemma before he tries.
+
+## 19.12 Roadmap position
+
+V2 is **Phase 2.3**. Confirmed order after it: **2.4** local telemetry → **2.5**
+Zernio read-only (Instagram overview, content analytics, comments, DMs, automations,
+CRM leads — which is when the right column can carry real social signal) → **2.6**
+derived intelligence engine (deterministic rules, still no LLM) → **3** local Gemma
+agent over Ollama with typed tools, at which point the Core legitimately changes from
+`CORE OFFLINE` to `CORE ACTIVE · gemma4:e4b` → **4** voice (VAD → STT → Gemma → tools
+→ TTS), at which point the bottom console becomes a real talk surface.
+
+Each phase upgrades a V2 panel from honest placeholder to live instrument. That is the
+point of the honesty ledger: the placeholders are the roadmap, visible in the product.
+
