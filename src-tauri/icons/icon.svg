@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title>Elfekky OS</title>
+  <defs>
+    <linearGradient id="background" x1="100" y1="80" x2="920" y2="960" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#172554"/>
+      <stop offset="0.52" stop-color="#4338ca"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="296" y1="276" x2="752" y2="772" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#c4b5fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#background)"/>
+  <rect x="58" y="58" width="908" height="908" rx="184" fill="none" stroke="#a5b4fc" stroke-opacity=".35" stroke-width="18"/>
+  <path fill="url(#mark)" d="M284 264h456v112H416v112h280v108H416v148h336v116H284V264Z"/>
+  <circle cx="762" cy="774" r="58" fill="#fbbf24"/>
+</svg>

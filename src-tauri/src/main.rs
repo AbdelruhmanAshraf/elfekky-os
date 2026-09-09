@@ -1,0 +1,1 @@
+fn main(){elfekky_os_lib::run();}

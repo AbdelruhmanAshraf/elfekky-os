@@ -1,0 +1,1144 @@
+/* Elfekky OS — Jarvis command center.
+   See docs/JARVIS_UI_REDESIGN.md. Boundaries are hairlines, not boxes; geometry is
+   radial; light encodes state. Max radius 4px. Max 3 idle animations. */
+
+:root {
+  /* ── Environment: deep blue-black, not neutral grey ─────────────── */
+  --void: #04060c;
+  --deep: #070a12;
+  --lift: #0b1020;
+
+  /* ── Structure: light at low opacity, never grey borders ────────── */
+  --line-1: rgba(150, 190, 225, 0.1);
+  --line-2: rgba(150, 190, 225, 0.2);
+  --line-3: rgba(150, 190, 225, 0.32);
+
+  /* ── Core identity ───────────────────────────────────────────────── */
+  --core: #52d9ff;
+  --core-dim: #1e7fa0;
+  --core-glow: rgba(82, 217, 255, 0.16);
+
+  /* ── Semantic ────────────────────────────────────────────────────── */
+  --info: #6ea8ff;
+  --warn: #ffb454;
+  --crit: #ff6b60;
+  --ok: #4fe0a0; /* success ONLY — never brand */
+
+  /* ── Text ────────────────────────────────────────────────────────── */
+  --text: #e6eef7;
+  --text-2: #9db0c5;
+  --text-3: #5d7185;
+
+  /* ── Type ────────────────────────────────────────────────────────── */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-ar: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", var(--font-sans);
+
+  --t-core: 34px;
+  --t-h1: 20px;
+  --t-h2: 14px;
+  --t-body: 13px;
+  --t-meta: 11px;
+  --t-tick: 10px;
+  --t-index: 22px;
+
+  /* ── Space (4px base) ────────────────────────────────────────────── */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* ── Radius: nothing above 4px ───────────────────────────────────── */
+  --r-0: 0;
+  --r-1: 2px;
+  --r-2: 4px;
+
+  /* ── Motion ──────────────────────────────────────────────────────── */
+  --m-fast: 120ms;
+  --m: 220ms;
+  --m-slow: 420ms;
+  --m-num: 700ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ── Layout ──────────────────────────────────────────────────────── */
+  --rail: 56px;
+  --rail-open: 200px;
+  --context: 340px;
+
+  font-family: var(--font-sans);
+  font-size: var(--t-body);
+  color: var(--text);
+  background: var(--void);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  min-width: 900px;
+  background: var(--void);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+:where(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--core);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* Telemetry register: numbers, labels, identifiers — never prose. */
+.tick {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.auto {
+  unicode-bidi: plaintext;
+}
+
+/* Visible to assistive tech only — used where a glyph carries meaning. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+:lang(ar) {
+  font-family: var(--font-ar);
+  letter-spacing: normal;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  color: var(--core);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+/* ══ Shell: 4 spatial regions divided by hairlines ═══════════════════ */
+
+.shell {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: var(--rail) 1fr var(--context);
+  grid-template-rows: 56px 1fr 64px;
+  grid-template-areas:
+    "rail telemetry telemetry"
+    "rail core       context"
+    "rail console    console";
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 38% 42%, rgba(82, 217, 255, 0.045), transparent 45%),
+    var(--void);
+}
+
+/* ── System rail ─────────────────────────────────────────────────────── */
+
+.rail {
+  grid-area: rail;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s3) 0;
+  border-inline-end: 1px solid var(--line-1);
+  background: var(--deep);
+}
+
+/* The technical connection line the glyphs sit on. */
+.rail::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--s5);
+  inset-inline-start: 27px;
+  width: 1px;
+  background: var(--line-1);
+}
+
+.railMark {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--s3);
+  color: var(--core);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  border: 1px solid var(--line-2);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.railItem {
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-1);
+  color: var(--text-3);
+  font-size: 15px;
+  background: var(--deep);
+  transition:
+    color var(--m-fast) var(--ease),
+    background var(--m-fast) var(--ease);
+}
+
+.railItem:hover {
+  color: var(--text-2);
+  background: var(--lift);
+}
+
+.railItem[aria-current="page"] {
+  color: var(--core);
+  background: var(--lift);
+}
+
+/* Active marker: 2px cyan tick, scaleY only. */
+.railItem::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1px;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--core);
+  transform: scaleY(0);
+  transition: transform var(--m) var(--ease);
+}
+
+.railItem[aria-current="page"]::before {
+  transform: scaleY(1);
+}
+
+/* Label overlay — expands outward, never reflows the grid. */
+.railLabel {
+  position: absolute;
+  inset-inline-start: calc(100% + var(--s2));
+  padding: 3px var(--s2);
+  white-space: nowrap;
+  font-size: var(--t-meta);
+  color: var(--text-2);
+  background: var(--lift);
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-1);
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition:
+    opacity var(--m-fast) var(--ease),
+    transform var(--m-fast) var(--ease);
+}
+
+.railItem:hover .railLabel,
+.railItem:focus-visible .railLabel {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.railFoot {
+  margin-top: auto;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+
+/* ── Telemetry bar ───────────────────────────────────────────────────── */
+
+.telemetry {
+  grid-area: telemetry;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  padding-inline: var(--s5);
+  border-block-end: 1px solid var(--line-1);
+  background: var(--deep);
+}
+
+.telemetryId {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.osName {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.telemetryGreeting {
+  font-size: var(--t-meta);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.readouts {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+}
+
+.readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.readout > .glyph {
+  font-size: 9px;
+  line-height: 1;
+}
+
+.readoutKey {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+}
+
+.readoutValue {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.1em;
+  color: var(--text-2);
+}
+
+.readout.on > .glyph,
+.readout.on .readoutValue {
+  color: var(--core);
+}
+.readout.warn > .glyph,
+.readout.warn .readoutValue {
+  color: var(--warn);
+}
+.readout.crit > .glyph,
+.readout.crit .readoutValue {
+  color: var(--crit);
+}
+
+.syncAction {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  padding: 6px var(--s3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-1);
+  transition:
+    color var(--m-fast) var(--ease),
+    border-color var(--m-fast) var(--ease);
+}
+
+.syncAction:hover:not(:disabled) {
+  color: var(--core);
+  border-color: var(--core-dim);
+}
+
+/* ── Core field (only scroll region) ─────────────────────────────────── */
+
+.coreField {
+  grid-area: core;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--s6) var(--s7) var(--s6) var(--s6);
+  scrollbar-gutter: stable;
+}
+
+.context {
+  grid-area: context;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--s6) var(--s5);
+  border-inline-start: 1px solid var(--line-1);
+  display: grid;
+  gap: var(--s6);
+  align-content: start;
+}
+
+.stack {
+  display: grid;
+  gap: var(--s7);
+  align-content: start;
+  animation: reveal var(--m-slow) var(--ease) both;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Section label: a hairline with a micro caption riding it. */
+.sectionRule {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+.sectionRule::after {
+  content: "";
+  grid-column: 2;
+  height: 1px;
+  background: var(--line-1);
+}
+
+.sectionRule > .tick:last-child {
+  grid-column: 3;
+}
+
+/* ── Core + hub ──────────────────────────────────────────────────────── */
+
+.coreRow {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s7);
+  align-items: center;
+}
+
+.coreArt {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  display: grid;
+  place-items: center;
+}
+
+.coreArt svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Sits in the arc's 100° bottom gap, clear of the nucleus. */
+.coreHub {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 26px;
+  z-index: 1;
+  text-align: center;
+  pointer-events: none;
+}
+
+.hubCount {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  color: var(--warn);
+  letter-spacing: 0.1em;
+}
+
+.northStar {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.nsFigure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+}
+
+.nsValue {
+  font-family: var(--font-mono);
+  font-size: var(--t-core);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.nsTarget {
+  font-family: var(--font-mono);
+  font-size: var(--t-meta);
+  color: var(--text-3);
+}
+
+.nsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  gap: var(--s6);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-1);
+}
+
+.nsCell {
+  display: grid;
+  gap: 3px;
+}
+
+.nsCell > b {
+  font-family: var(--font-mono);
+  font-size: var(--t-h2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.nsCell > b.hot {
+  color: var(--core);
+}
+
+/* ── Mission lines (Big 3) ───────────────────────────────────────────── */
+
+.missions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line-1);
+}
+
+.mission {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: start;
+  gap: var(--s4);
+  padding: var(--s4) var(--s2);
+  border-bottom: 1px solid var(--line-1);
+  transition: background var(--m-fast) var(--ease);
+}
+
+.mission:hover {
+  background: rgba(82, 217, 255, 0.025);
+}
+
+/* Hover tracer: 1px cyan sweep from the leading edge. */
+.mission::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--core);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--m) var(--ease);
+}
+
+.mission:hover::before {
+  transform: scaleX(1);
+}
+
+.mIndex {
+  font-family: var(--font-mono);
+  font-size: var(--t-index);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  line-height: 1;
+  padding-top: 2px;
+}
+
+.mCheck {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border: 1px solid var(--line-3);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: var(--core);
+  transition:
+    border-color var(--m-fast) var(--ease),
+    background var(--m-fast) var(--ease);
+}
+
+.mCheck:hover:not(:disabled) {
+  border-color: var(--core);
+  background: var(--core-glow);
+}
+
+.mBody {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.mTitle {
+  font-size: var(--t-h2);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.mMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+
+.mMeta .hot {
+  color: var(--core);
+}
+.mMeta .amber {
+  color: var(--warn);
+}
+.mMeta .red {
+  color: var(--crit);
+}
+
+/* Status marker: shape AND colour, never colour alone. */
+.marker {
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  transform: rotate(45deg);
+  border: 1px solid var(--line-3);
+}
+
+.marker.active {
+  background: var(--core);
+  border-color: var(--core);
+}
+.marker.pending {
+  background: var(--warn);
+  border-color: var(--warn);
+}
+.marker.conflict {
+  background: var(--crit);
+  border-color: var(--crit);
+}
+
+.mission.isPending .mTitle {
+  color: var(--text-2);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--text-3);
+}
+
+.mission.isConflict .mTitle {
+  text-decoration: none;
+  color: var(--text);
+}
+
+.mStatus {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+  padding-top: 4px;
+}
+
+/* ── Project signals ─────────────────────────────────────────────────── */
+
+.signals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s5);
+}
+
+.signal {
+  display: grid;
+  gap: 6px;
+}
+
+.signalHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.signalName {
+  font-size: var(--t-h2);
+  font-weight: 500;
+  color: var(--text);
+  min-width: 0;
+}
+
+.signalCash {
+  font-family: var(--font-mono);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--core);
+  white-space: nowrap;
+}
+
+.signalMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+}
+
+.signalNext {
+  font-size: var(--t-meta);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.signalWait {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.08em;
+  color: var(--warn);
+}
+
+/* ── System nodes ────────────────────────────────────────────────────── */
+
+.nodes {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: var(--s4) 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.nodes::before {
+  content: "";
+  position: absolute;
+  inset-inline: 6px;
+  top: var(--s4);
+  height: 1px;
+  background: var(--line-1);
+}
+
+.node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nodeDot {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-2);
+  background: var(--void);
+  padding-inline: 5px;
+  margin-top: -6px;
+}
+
+.node.live .nodeDot {
+  color: var(--core);
+}
+
+.nodeName {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* ── Command console ─────────────────────────────────────────────────── */
+
+.console {
+  grid-area: console;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s3);
+  padding-inline: var(--s5);
+  border-block-start: 1px solid var(--line-1);
+  background: var(--deep);
+}
+
+/* Focus tracer across the console's top edge. */
+.console::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -1px;
+  height: 1px;
+  background: var(--core);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--m) var(--ease);
+}
+
+.console:focus-within::before {
+  transform: scaleX(1);
+}
+
+.consoleGlyph {
+  font-size: 14px;
+  color: var(--core);
+  opacity: 0.7;
+}
+
+.consoleField {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.consoleInput {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--t-body);
+  letter-spacing: 0.04em;
+  padding: var(--s2) 0;
+}
+
+.consoleInput::placeholder {
+  color: var(--text-3);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: var(--t-tick);
+}
+
+.consoleInput:focus {
+  outline: 0;
+}
+
+/* Blinking caret while unfocused; a real caret takes over on focus. */
+.caret {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 14px;
+  background: var(--core);
+  animation: caret 1.2s steps(1, end) infinite;
+}
+
+.console:focus-within .caret {
+  display: none;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.consoleNote {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* ══ States: notice / empty / skeleton ══════════════════════════════════ */
+
+.notices {
+  display: grid;
+  gap: var(--s3);
+}
+
+.notice {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-inline-start: 2px solid var(--line-3);
+  background: rgba(150, 190, 225, 0.03);
+  font-size: var(--t-meta);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.notice.error {
+  border-inline-start-color: var(--crit);
+}
+.notice.warn {
+  border-inline-start-color: var(--warn);
+}
+
+.notice strong {
+  font-size: var(--t-body);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.notice.error strong {
+  color: var(--crit);
+}
+.notice.warn strong {
+  color: var(--warn);
+}
+
+.notice p {
+  word-break: break-word;
+}
+
+.notice button {
+  justify-self: start;
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  padding: 5px var(--s3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-1);
+}
+
+.notice button:hover {
+  color: var(--core);
+  border-color: var(--core-dim);
+}
+
+.empty {
+  padding: var(--s5) 0;
+  border-top: 1px solid var(--line-1);
+}
+
+.empty strong {
+  display: block;
+  font-size: var(--t-h2);
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: var(--text-2);
+}
+
+.empty p {
+  font-size: var(--t-meta);
+  color: var(--text-3);
+  line-height: 1.6;
+  max-width: 60ch;
+}
+
+.sk {
+  position: relative;
+  overflow: hidden;
+  background: rgba(150, 190, 225, 0.05);
+  border-radius: var(--r-1);
+  display: block;
+}
+
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(82, 217, 255, 0.07), transparent);
+  transform: translateX(-100%);
+  animation: sweep 1.4s var(--ease) infinite;
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.skText {
+  height: 11px;
+}
+.skTitle {
+  height: 14px;
+  width: 55%;
+}
+.skBox {
+  width: 16px;
+  height: 16px;
+}
+
+/* ── Placeholder module ──────────────────────────────────────────────── */
+
+.coming {
+  display: grid;
+  gap: var(--s3);
+  place-content: center;
+  min-height: 320px;
+  text-align: center;
+  border: 1px solid var(--line-1);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  padding: var(--s7);
+}
+
+.coming h2 {
+  font-family: var(--font-mono);
+  font-size: var(--t-h1);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.coming p {
+  font-size: var(--t-meta);
+  color: var(--text-3);
+  max-width: 44ch;
+  margin-inline: auto;
+  line-height: 1.6;
+}
+
+/* ══ Core SVG animation (max 3 idle) ═══════════════════════════════════ */
+
+.ringSeg {
+  transform-origin: 60px 60px;
+  animation: spin 60s linear infinite reverse;
+}
+
+.ringFrame {
+  transform-origin: 60px 60px;
+  animation: spin 90s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nucleus {
+  animation: breathe 4s var(--ease) infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Scanner: only while syncing. */
+.scanner {
+  transform-origin: 60px 60px;
+  animation: spin 2.4s linear infinite;
+}
+
+.nsArc {
+  transition: stroke-dashoffset var(--m-num) var(--ease);
+}
+
+/* ══ Responsive: desktop only ══════════════════════════════════════════ */
+
+@media (max-width: 1180px) {
+  .shell {
+    grid-template-columns: var(--rail) 1fr;
+    grid-template-areas:
+      "rail telemetry"
+      "rail core"
+      "rail console";
+  }
+
+  .context {
+    display: none;
+  }
+
+  .coreField {
+    padding: var(--s5);
+  }
+}
+
+@media (max-width: 1000px) {
+  .coreRow {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+    justify-items: start;
+  }
+
+  .readouts {
+    gap: var(--s3);
+  }
+}
+
+/* ══ Reduced motion: remove movement, keep feedback ════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  .ringSeg,
+  .ringFrame,
+  .nucleus,
+  .scanner,
+  .caret,
+  .sk::after,
+  .stack {
+    animation: none;
+  }
+
+  .nsArc {
+    transition: none;
+  }
+
+  .mission::before,
+  .console::before,
+  .railItem::before {
+    transition: none;
+  }
+
+  .caret {
+    opacity: 1;
+  }
+}

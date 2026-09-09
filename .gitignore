@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.local
+.env.*.local
+
+# deps / build
+node_modules/
+dist/
+src-tauri/target/
+
+# os
+.DS_Store
+
+# imported third-party archives (audited, not tracked)
+imports/
+zernio MOST IMPORTANT/
+
+# local databases and QA artifacts (never inside the repo, but belt-and-braces)
+*.db
+*.db-wal
+*.db-shm
+*.db.backup
+qa-*/
+*.qa.png
