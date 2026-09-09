@@ -28,64 +28,6 @@ export function AutoText({ children, className, as = "span" }: AutoTextProps) {
   );
 }
 
-/* ── Badge ─────────────────────────────────────────────────────────────
-   Colour is never the only signal: every badge carries text. */
-
-export type BadgeTone = "neutral" | "accent" | "warn" | "danger" | "quiet";
-
-interface BadgeProps {
-  children: ReactNode;
-  tone?: BadgeTone;
-  upper?: boolean;
-  title?: string;
-}
-
-export function Badge({ children, tone = "neutral", upper = false, title }: BadgeProps) {
-  const tones: Record<BadgeTone, string> = {
-    neutral: "",
-    accent: " accent",
-    warn: " warn",
-    danger: " danger",
-    quiet: " quiet",
-  };
-  return (
-    <span className={`badge${tones[tone]}${upper ? " upper" : ""}`} title={title}>
-      {children}
-    </span>
-  );
-}
-
-/* ── Progress bar ──────────────────────────────────────────────────────
-   Fill is a CSS custom property consumed by `transform: scaleX()`, so the
-   animation is composited rather than triggering layout each frame. */
-
-interface ProgressProps {
-  /** 0–100. */
-  percent: number;
-  label: string;
-  thin?: boolean;
-  neutral?: boolean;
-}
-
-export function Progress({ percent, label, thin = false, neutral = false }: ProgressProps) {
-  const clamped = Math.min(100, Math.max(0, percent));
-  /* A hair of fill so a real-but-tiny value is still visible. */
-  const scale = clamped === 0 ? 0 : Math.max(clamped / 100, 0.006);
-
-  return (
-    <div
-      className={`track${thin ? " thin" : ""}${neutral ? " neutral" : ""}`}
-      role="progressbar"
-      aria-valuenow={Math.round(clamped)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-label={label}
-    >
-      <i style={{ "--p": scale } as React.CSSProperties} />
-    </div>
-  );
-}
-
 /* ── Empty state ───────────────────────────────────────────────────────
    Always names the exact Notion property to change, so the state is
    actionable rather than decorative. */
