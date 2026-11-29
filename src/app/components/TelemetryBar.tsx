@@ -8,9 +8,11 @@
  */
 
 import type { CanonicalSyncState } from "../../features/dashboard/useDashboard";
+import type { LocalTelemetry } from "../../integrations/localTelemetry";
 
 interface Props {
   syncState: CanonicalSyncState;
+  localTelemetry: LocalTelemetry | null;
   day: number;
   totalDays: number;
   greeting: string;
@@ -25,7 +27,7 @@ interface Readout {
   tone: "" | "on" | "warn" | "crit";
 }
 
-export function TelemetryBar({ syncState, day, totalDays, greeting, clock, onSync }: Props) {
+export function TelemetryBar({ syncState, localTelemetry, day, totalDays, greeting, clock, onSync }: Props) {
   const notion: Readout =
     syncState.kind === "live"
       ? { key: "notion", value: "live", glyph: "●", tone: "on" }
@@ -52,8 +54,9 @@ export function TelemetryBar({ syncState, day, totalDays, greeting, clock, onSyn
           ? { key: "queue", value: String(syncState.pendingCount), glyph: "△", tone: "warn" }
           : { key: "queue", value: "0", glyph: "△", tone: "" };
 
-  /* Honest by construction — no agent exists yet. */
-  const core: Readout = { key: "core", value: "offline", glyph: "○", tone: "" };
+  const core: Readout = localTelemetry?.llm_target === "GEMINI"
+    ? { key: "core", value: "gemini", glyph: "●", tone: "on" }
+    : { key: "core", value: "offline", glyph: "○", tone: "" };
 
   return (
     <header className="telemetry">

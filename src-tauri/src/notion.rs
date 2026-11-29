@@ -28,12 +28,8 @@ fn http() -> &'static Client {
 }
 
 fn token() -> Result<String, String> {
-    match env::var("NOTION_API_KEY") {
-        Ok(t) if !t.trim().is_empty() => Ok(t.trim().to_owned()),
-        _ => Err("NOTION_API_KEY is missing or empty. Add it to `.env` in the \
-                  project root, then restart the app."
-            .to_owned()),
-    }
+    crate::credentials::get_secret("NOTION_API_KEY")?
+        .ok_or_else(|| "Notion credential is missing. Add NOTION_API_KEY to macOS Keychain (or `.env` for development).".to_owned())
 }
 
 fn version() -> String {
@@ -66,8 +62,7 @@ fn friendly(status: StatusCode, body: &str) -> String {
     };
 
     match status.as_u16() {
-        401 => "Notion rejected the token (401 unauthorized). Check NOTION_API_KEY \
-                in `.env`, then restart the app."
+        401 => "Notion rejected the token (401 unauthorized). Check the saved Notion credential."
             .to_owned(),
         403 => "Notion refused the request (403 forbidden). The integration is \
                 probably not shared with this page or database."

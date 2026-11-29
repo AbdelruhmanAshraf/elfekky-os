@@ -171,7 +171,7 @@ code {
   height: 100dvh;
   display: grid;
   grid-template-columns: var(--rail) 1fr var(--context);
-  grid-template-rows: 56px 1fr 64px;
+  grid-template-rows: 56px minmax(0, 1fr) auto;
   grid-template-areas:
     "rail telemetry telemetry"
     "rail core       context"
@@ -453,19 +453,52 @@ code {
 
 /* ── Core + hub ──────────────────────────────────────────────────────── */
 
-.coreRow {
+.coreCluster {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--s7);
+  grid-template-columns: minmax(360px, 1.15fr) minmax(220px, 0.85fr);
+  gap: var(--s6);
   align-items: center;
+}
+
+.coreHousing {
+  position: relative;
+  min-height: 330px;
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(150px, 0.55fr);
+  align-items: center;
+  gap: var(--s4);
+  border: 1px solid var(--line-2);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  background: var(--deep);
+}
+
+.coreHousing::before,
+.coreHousing::after {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 1px;
+  background: var(--core-dim);
+  opacity: 0.55;
+}
+
+.coreHousing::before {
+  top: -1px;
+  inset-inline-start: 22px;
+}
+
+.coreHousing::after {
+  bottom: -1px;
+  inset-inline-end: 22px;
 }
 
 .coreArt {
   position: relative;
-  width: 176px;
-  height: 176px;
+  width: min(300px, 100%);
+  height: 300px;
   display: grid;
   place-items: center;
+  justify-self: center;
 }
 
 .coreArt svg {
@@ -475,14 +508,80 @@ code {
   height: 100%;
 }
 
+.jarvisLaunch {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.jarvisLaunch:hover .nucleus,
+.jarvisLaunch:focus-visible .nucleus {
+  opacity: 1;
+}
+
+.jarvisWord {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  margin-inline-start: 0.3em;
+  color: var(--core);
+}
+
 /* Sits in the arc's 100° bottom gap, clear of the nucleus. */
 .coreHub {
   position: absolute;
-  inset-inline: 0;
-  bottom: 26px;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding-top: 34px;
   z-index: 1;
   text-align: center;
   pointer-events: none;
+}
+
+.hubEyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.18em;
+  color: var(--text-3);
+}
+
+.hubFigure {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.hubValue {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.hubTarget,
+.hubProgress,
+.hubRemaining,
+.hubCount {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.08em;
+}
+
+.hubTarget,
+.hubRemaining {
+  color: var(--text-3);
+}
+
+.hubProgress {
+  color: var(--core);
+}
+
+.hubRemaining {
+  margin-top: 2px;
 }
 
 .hubCount {
@@ -496,6 +595,39 @@ code {
   display: grid;
   gap: var(--s3);
   min-width: 0;
+}
+
+.coreLegend {
+  display: grid;
+  align-content: center;
+  gap: var(--s2);
+  padding-inline-end: var(--s4);
+}
+
+.coreStateText {
+  font-family: var(--font-mono);
+  font-size: var(--t-h2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.coreStateText.warn,
+.coreStateText.loading {
+  color: var(--warn);
+}
+
+.coreStateText.error {
+  color: var(--crit);
+}
+
+.coreStateText.on {
+  color: var(--core);
+}
+
+.coreStateDetail {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  color: var(--text-3);
 }
 
 .nsFigure {
@@ -757,6 +889,227 @@ code {
   color: var(--warn);
 }
 
+/* ── Deterministic live signals ─────────────────────────────────────── */
+
+.liveSignals {
+  list-style: none;
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--line-1);
+}
+
+.liveSignal {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: var(--s2);
+  align-items: start;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.liveSignal:last-child {
+  border-bottom: 0;
+}
+
+.liveSignalGlyph {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--info);
+}
+
+.liveSignalCopy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.liveSignalCopy strong {
+  font-size: var(--t-meta);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.liveSignalCopy span {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+.liveSignal.warn .liveSignalGlyph,
+.liveSignal.warn .liveSignalCopy strong {
+  color: var(--warn);
+}
+
+.liveSignal.critical .liveSignalGlyph,
+.liveSignal.critical .liveSignalCopy strong {
+  color: var(--crit);
+}
+
+/* ── OS status stack ────────────────────────────────────────────────── */
+
+.statusStack {
+  display: grid;
+  border-block: 1px solid var(--line-1);
+}
+
+.statusLine {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: var(--s3);
+  align-items: baseline;
+  min-height: 25px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.statusLine:last-child {
+  border-bottom: 0;
+}
+
+.statusKey,
+.statusValue {
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.08em;
+}
+
+.statusKey {
+  color: var(--text-3);
+}
+
+.statusValue {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.statusValue.ok {
+  color: var(--core);
+}
+
+.statusValue.warn {
+  color: var(--warn);
+}
+
+.statusValue.crit {
+  color: var(--crit);
+}
+
+/* ── Local AI references ────────────────────────────────────────────── */
+
+.resourcePanel {
+  display: grid;
+  gap: var(--s3);
+}
+
+.resourceModel {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  color: var(--text-2);
+}
+
+.resourceDot {
+  color: var(--warn);
+  font-size: 8px;
+}
+
+.resourceMuted {
+  color: var(--text-3);
+}
+
+.resourceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--line-1);
+}
+
+.resourceList li {
+  border-bottom: 1px solid var(--line-1);
+}
+
+.resourceList li:last-child {
+  border-bottom: 0;
+}
+
+.resourceList a {
+  display: grid;
+  grid-template-columns: 1fr auto 14px;
+  gap: var(--s2);
+  align-items: baseline;
+  padding: 7px 0;
+  color: var(--text-2);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+}
+
+.resourceList a span:nth-child(2) {
+  color: var(--text-3);
+}
+
+.resourceList a span:last-child {
+  color: var(--core);
+  text-align: end;
+}
+
+.resourceList a:hover {
+  color: var(--core);
+}
+
+/* ── Local telemetry ────────────────────────────────────────────────── */
+
+.localTelemetry {
+  display: grid;
+  gap: var(--s3);
+  border-block: 1px solid var(--line-1);
+  padding-block: var(--s3);
+}
+
+.telemetryMeter {
+  display: grid;
+  gap: 4px;
+}
+
+.meterHead,
+.meterDetail {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+
+.meterHead span:last-child {
+  color: var(--text-2);
+}
+
+.meterTrack {
+  height: 4px;
+  background: var(--line-1);
+  overflow: hidden;
+}
+
+.meterTrack span {
+  display: block;
+  height: 100%;
+  background: var(--core-dim);
+  transition: width var(--m-num) var(--ease);
+}
+
+.meterDetail {
+  justify-content: flex-start;
+  color: var(--text-3);
+}
+
 /* ── System nodes ────────────────────────────────────────────────────── */
 
 .nodes {
@@ -813,12 +1166,22 @@ code {
   grid-area: console;
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "glyph field note mic";
   align-items: center;
   gap: var(--s3);
   padding-inline: var(--s5);
   border-block-start: 1px solid var(--line-1);
   background: var(--deep);
+  min-height: 64px;
+}
+
+.console.hasReply {
+  grid-template-areas:
+    "reply reply reply reply"
+    "glyph field note mic";
+  grid-template-rows: auto 48px;
+  padding-block-start: var(--s2);
 }
 
 /* Focus tracer across the console's top edge. */
@@ -839,12 +1202,14 @@ code {
 }
 
 .consoleGlyph {
+  grid-area: glyph;
   font-size: 14px;
   color: var(--core);
   opacity: 0.7;
 }
 
 .consoleField {
+  grid-area: field;
   position: relative;
   display: flex;
   align-items: center;
@@ -894,6 +1259,7 @@ code {
 }
 
 .consoleNote {
+  grid-area: note;
   display: flex;
   align-items: center;
   gap: var(--s4);
@@ -902,6 +1268,290 @@ code {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-3);
+}
+
+.consoleReply {
+  grid-area: reply;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s2);
+  max-height: 64px;
+  overflow-y: auto;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line-1);
+  font-size: var(--t-meta);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.consoleReplyRow {
+  grid-area: reply;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s3);
+  min-width: 0;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.consoleReplyRow .consoleReply {
+  border-bottom: 0;
+}
+
+.consoleAction,
+.consoleMic {
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.consoleAction {
+  align-self: center;
+  padding: var(--s1) var(--s2);
+  margin-block: var(--s2);
+}
+
+.consoleMic {
+  grid-area: mic;
+  width: 30px;
+  height: 30px;
+  color: var(--core);
+}
+
+.consoleAction:hover,
+.consoleMic:hover,
+.consoleMic.active {
+  border-color: var(--core);
+  color: var(--core);
+}
+
+.consoleAction:disabled,
+.consoleMic:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+.consoleReply > span:first-child {
+  color: var(--core);
+  font-family: var(--font-mono);
+}
+
+.consoleReply.error,
+.consoleReply.error > span:first-child {
+  color: var(--crit);
+}
+
+/* ── Jarvis voice call ──────────────────────────────────────────────── */
+
+.jarvisCallLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: var(--s6);
+  background:
+    linear-gradient(rgba(82, 217, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(82, 217, 255, 0.025) 1px, transparent 1px),
+    rgba(4, 6, 12, 0.97);
+  background-size: 48px 48px;
+}
+
+.jarvisCallLayer,
+.jarvisCallLayer * {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+.jarvisCall {
+  position: relative;
+  width: min(780px, calc(100vw - 64px));
+  min-height: min(720px, calc(100vh - 64px));
+  display: grid;
+  grid-template-rows: auto 1fr auto auto auto auto;
+  justify-items: center;
+  align-items: center;
+  padding: var(--s5) var(--s7) var(--s6);
+  border: 1px solid var(--line-2);
+  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+  background: var(--deep);
+}
+
+.jarvisCall::before,
+.jarvisCall::after {
+  content: "";
+  position: absolute;
+  inset-inline: 18%;
+  height: 1px;
+  background: var(--core-dim);
+  opacity: 0.75;
+}
+
+.jarvisCall::before {
+  top: -1px;
+}
+
+.jarvisCall::after {
+  bottom: -1px;
+}
+
+.jarvisCallTop {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.16em;
+  color: var(--text-3);
+}
+
+.jarvisCallTop button {
+  padding: 7px var(--s3);
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.12em;
+}
+
+.jarvisCallTop button:hover:not(:disabled) {
+  border-color: var(--crit);
+  color: var(--crit);
+}
+
+.jarvisCallCore {
+  position: relative;
+  width: min(420px, 54vh);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.jarvisCallCore svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.jarvisCallIdentity {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.jarvisCallIdentity strong {
+  color: var(--core);
+  font-family: var(--font-mono);
+  font-size: clamp(24px, 4vw, 42px);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  margin-inline-start: 0.3em;
+}
+
+.jarvisCallIdentity span {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.28em;
+}
+
+.jarvisVoiceWave {
+  width: min(460px, 80%);
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-block: 1px solid var(--line-1);
+}
+
+.jarvisVoiceWave span {
+  width: 1px;
+  height: 18px;
+  background: var(--core-dim);
+  transform: scaleY(0.18);
+  transform-origin: center;
+}
+
+.jarvisCall.mode-listening .jarvisVoiceWave span,
+.jarvisCall.mode-speaking .jarvisVoiceWave span {
+  animation: voiceWave 900ms ease-in-out infinite alternate;
+}
+
+.jarvisVoiceWave span:nth-child(3n) {
+  animation-delay: -180ms !important;
+}
+
+.jarvisVoiceWave span:nth-child(4n) {
+  animation-delay: -420ms !important;
+}
+
+.jarvisVoiceWave span:nth-child(5n) {
+  animation-delay: -650ms !important;
+}
+
+@keyframes voiceWave {
+  from { transform: scaleY(0.16); opacity: 0.45; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.jarvisCallStatus {
+  color: var(--core);
+  font-family: var(--font-mono);
+  font-size: var(--t-h2);
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+
+.jarvisCall.mode-error .jarvisCallStatus,
+.jarvisCallError {
+  color: var(--crit);
+}
+
+.jarvisLastHeard,
+.jarvisCallError,
+.jarvisWakeHint {
+  max-width: 620px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.jarvisLastHeard {
+  min-height: 22px;
+  color: var(--text-2);
+}
+
+.jarvisCallError {
+  font-size: var(--t-meta);
+}
+
+.jarvisWakeHint {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--t-tick);
+  letter-spacing: 0.08em;
+}
+
+.elfekkyCore.state-listening .nucleus {
+  animation-duration: 900ms;
+}
+
+.elfekkyCore.state-thinking .ringSeg {
+  animation-duration: 2.4s;
+}
+
+.elfekkyCore.state-agentReady .ringFrame {
+  animation-duration: 12s;
 }
 
 /* ══ States: notice / empty / skeleton ══════════════════════════════════ */
@@ -1051,12 +1701,12 @@ code {
 /* ══ Core SVG animation (max 3 idle) ═══════════════════════════════════ */
 
 .ringSeg {
-  transform-origin: 60px 60px;
+  transform-origin: 100px 100px;
   animation: spin 60s linear infinite reverse;
 }
 
 .ringFrame {
-  transform-origin: 60px 60px;
+  transform-origin: 100px 100px;
   animation: spin 90s linear infinite;
 }
 
@@ -1082,7 +1732,7 @@ code {
 
 /* Scanner: only while syncing. */
 .scanner {
-  transform-origin: 60px 60px;
+  transform-origin: 100px 100px;
   animation: spin 2.4s linear infinite;
 }
 
@@ -1111,14 +1761,30 @@ code {
 }
 
 @media (max-width: 1000px) {
-  .coreRow {
+  .coreCluster {
     grid-template-columns: 1fr;
     gap: var(--s5);
     justify-items: start;
   }
 
+  .coreHousing {
+    width: 100%;
+  }
+
   .readouts {
     gap: var(--s3);
+  }
+}
+
+@media (max-width: 1120px) {
+  .coreHousing {
+    grid-template-columns: 1fr;
+  }
+
+  .coreLegend {
+    position: absolute;
+    inset-inline-end: var(--s4);
+    inset-block-start: var(--s4);
   }
 }
 

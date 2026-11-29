@@ -1,30 +1,34 @@
 mod cache;
+mod credentials;
+mod gemini_live;
+mod local_ai;
+mod local_voice;
 mod notion;
 mod queue;
+mod telemetry;
 
-/// Load `.env` from the project root.
-///
-/// `dotenvy::dotenv()` walks up from the current working directory, which covers
-/// `npm run tauri dev` (cwd = `src-tauri/`). A bundled `.app` has an
-/// unpredictable cwd, so the compile-time manifest path is tried as a fallback.
-/// Neither path is suitable for distribution — secrets move to the macOS
-/// keychain before the app ships. See `docs/SECURITY.md`.
+/// Load `.env` only for a developer build, then sync configured secrets into
+/// Keychain. A bundled production app never probes the project/Desktop path.
+#[cfg(debug_assertions)]
 fn load_env() {
-    if dotenvy::dotenv().is_ok() {
-        return;
-    }
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.env");
-    if dotenvy::from_path(&root).is_err() {
+    let loaded = dotenvy::dotenv().is_ok() || dotenvy::from_path(&root).is_ok();
+    if !loaded {
         eprintln!(
-            "[elfekky-os] no .env found; Notion calls will fail until NOTION_API_KEY is set"
+            "[elfekky-os] no development .env found; configure secrets in macOS Keychain"
         );
     }
+    #[cfg(target_os = "macos")]
+    credentials::import_debug_env();
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(debug_assertions)]
     load_env();
     tauri::Builder::default()
+        .manage(local_voice::VoiceListenerState::default())
+        .manage(gemini_live::GeminiLiveState::default())
         .invoke_handler(tauri::generate_handler![
             notion::notion_query_data_source,
             notion::notion_set_choice_property,
@@ -36,7 +40,18 @@ pub fn run() {
             queue::queue_enqueue_complete_action,
             queue::queue_set_state,
             queue::queue_recover_stale,
-            queue::queue_resolve
+            queue::queue_resolve,
+            telemetry::local_telemetry,
+            local_ai::local_chat,
+            local_ai::local_chat_stream,
+            local_voice::local_transcribe,
+            local_voice::local_speak,
+            local_voice::local_voice_listener_start,
+            local_voice::local_voice_listener_stop,
+            gemini_live::gemini_live_start,
+            gemini_live::gemini_live_send_audio,
+            gemini_live::gemini_live_send_text,
+            gemini_live::gemini_live_stop
         ])
         .run(tauri::generate_context!())
         .expect("error while running Elfekky OS");

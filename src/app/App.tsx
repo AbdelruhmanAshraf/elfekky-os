@@ -1,78 +1,50 @@
 import { useEffect, useState } from "react";
-import { greeting, SPRINT_LENGTH_DAYS, sprintDay } from "../config/app";
-import { HomeView } from "../features/dashboard/HomeView";
 import { useDashboard } from "../features/dashboard/useDashboard";
-import { CommandConsole } from "./components/CommandConsole";
-import { SystemRail, type Tab } from "./components/SystemRail";
-import { TelemetryBar } from "./components/TelemetryBar";
+import { readLocalTelemetry, type LocalTelemetry } from "../integrations/localTelemetry";
+import { JarvisVoiceCall } from "./components/JarvisVoiceCall";
+import { JarvisDashboard } from "../features/jarvis/JarvisDashboard";
 
 /**
- * App shell — four spatial regions on one fixed-viewport grid:
+ * Elfekky OS — JARVIS Command Center Shell
  *
- *   rail (56px) | telemetry (56px row)
- *               | core field  +  context column
- *               | command console (64px row)
- *
- * Regions are separated by hairlines, not by nested containers. The console is a
- * real grid row, which is what makes content-under-console overlap structurally
- * impossible — the one invariant worth carrying over from the previous shell.
- *
- * `useDashboard` still lives here, so the telemetry bar shows sync state on every
- * tab and switching tabs does not re-fetch. No data logic changed in this redesign.
+ * Implements the futuristic cyber-glassmorphic HUD command center inspired by
+ * JARVIS AI Core v3.0.0, uniting system telemetry, active agent clusters,
+ * mission timelines, 3D holographic wireframe core, and local voice interaction.
  */
 export default function App() {
-  const [tab, setTab] = useState<Tab>("Home");
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const dashboard = useDashboard();
+  const [localTelemetry, setLocalTelemetry] = useState<LocalTelemetry | null>(null);
 
-  /* Clock ticks once a minute — a system readout, not an animation. */
-  const [clock, setClock] = useState(() =>
-    new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-  );
   useEffect(() => {
-    const id = window.setInterval(
-      () => setClock(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })),
-      60_000,
-    );
-    return () => window.clearInterval(id);
+    let alive = true;
+    const refresh = () => {
+      void readLocalTelemetry()
+        .then((value) => {
+          if (alive) setLocalTelemetry(value);
+        })
+        .catch(() => {
+          if (alive) setLocalTelemetry(null);
+        });
+    };
+    refresh();
+    const id = window.setInterval(refresh, 30_000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
   }, []);
 
-  const isHome = tab === "Home";
-
   return (
-    <div className="shell">
-      <SystemRail active={tab} onSelect={setTab} />
-
-      <TelemetryBar
-        syncState={dashboard.syncState}
-        day={sprintDay()}
-        totalDays={SPRINT_LENGTH_DAYS}
-        greeting={`${greeting()}, Abdelrahman`}
-        clock={clock}
-        onSync={() => void dashboard.sync()}
+    <>
+      <JarvisDashboard
+        dashboard={dashboard}
+        localTelemetry={localTelemetry}
+        onOpenJarvisVoice={() => setVoiceOpen(true)}
       />
 
-      {isHome ? (
-        <HomeView dashboard={dashboard} />
-      ) : (
-        <>
-          <div className="coreField">
-            <div className="stack" key={tab}>
-              <section className="coming">
-                <span className="tick">module</span>
-                <h2 dir="auto">{tab}</h2>
-                <p>
-                  Not built yet. Home stays the only deep surface until the data layer
-                  is finished — the read cache and the offline queue landed first on
-                  purpose.
-                </p>
-              </section>
-            </div>
-          </div>
-          <aside className="context" aria-label="Context" />
-        </>
-      )}
-
-      <CommandConsole />
-    </div>
+      {/* Real Local Voice Call Overlay */}
+      <JarvisVoiceCall open={voiceOpen} onOpenChange={setVoiceOpen} />
+    </>
   );
 }

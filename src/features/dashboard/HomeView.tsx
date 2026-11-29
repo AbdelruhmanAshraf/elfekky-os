@@ -5,10 +5,17 @@ import { CoreField } from "./components/CoreField";
 import { MissionList } from "./components/MissionList";
 import { ProjectSignals } from "./components/ProjectSignals";
 import { SystemNodes } from "./components/SystemNodes";
+import { LiveSignals } from "./components/LiveSignals";
+import { StatusStack } from "./components/StatusStack";
+import { LocalAiLinks } from "./components/LocalAiLinks";
 import type { useDashboard } from "./useDashboard";
+import type { LocalTelemetry } from "../../integrations/localTelemetry";
+import { LocalTelemetryPanel } from "./components/LocalTelemetryPanel";
 
 interface Props {
   dashboard: ReturnType<typeof useDashboard>;
+  localTelemetry: LocalTelemetry | null;
+  onOpenJarvis: () => void;
 }
 
 /**
@@ -22,12 +29,14 @@ interface Props {
  * it returns a fragment rather than a wrapper element — a wrapper would break the
  * spatial grid.
  */
-export function HomeView({ dashboard }: Props) {
+export function HomeView({ dashboard, localTelemetry, onOpenJarvis }: Props) {
   const { phase, snapshot, error, degradedReason, pending, writeError, sync, completeAction } =
     dashboard;
 
   const loading = phase === "loading";
-  const big3 = selectBig3(snapshot?.actions ?? []);
+  const allBig3 = (snapshot?.actions ?? []).filter((action) => action.big3);
+  const big3 = selectBig3(allBig3);
+  const completedBig3 = allBig3.filter((action) => action.status === "Done").length;
   const activeProjects = selectActiveProjects(snapshot?.projects ?? []);
   const collected = sumCashCollected(snapshot?.projects ?? []);
   const review = nextReview();
@@ -97,7 +106,11 @@ export function HomeView({ dashboard }: Props) {
             </div>
           ) : null}
 
-          <CoreField collected={collected} syncState={dashboard.syncState} />
+          <CoreField
+            collected={collected}
+            syncState={dashboard.syncState}
+            onOpenJarvis={onOpenJarvis}
+          />
 
           <section>
             <div className="sectionRule">
@@ -106,6 +119,7 @@ export function HomeView({ dashboard }: Props) {
             </div>
             <MissionList
               actions={big3}
+              completedBig3={completedBig3}
               loading={loading}
               pending={pending}
               pendingCompletions={dashboard.pendingCompletions}
@@ -126,6 +140,42 @@ export function HomeView({ dashboard }: Props) {
       </div>
 
       <aside className="context" aria-label="Context">
+        <section>
+          <div className="sectionRule">
+            <span className="tick">live signals</span>
+            <span className="tick">rules only</span>
+          </div>
+          <LiveSignals
+            actions={snapshot?.actions ?? []}
+            projects={snapshot?.projects ?? []}
+            syncState={dashboard.syncState}
+          />
+        </section>
+
+        <section>
+          <div className="sectionRule">
+            <span className="tick">os status</span>
+            <span className="tick">honest state</span>
+          </div>
+          <StatusStack syncState={dashboard.syncState} localTelemetry={localTelemetry} />
+        </section>
+
+        <section>
+          <div className="sectionRule">
+            <span className="tick">system monitor</span>
+            <span className="tick">local probe</span>
+          </div>
+          <LocalTelemetryPanel telemetry={localTelemetry} />
+        </section>
+
+        <section>
+          <div className="sectionRule">
+            <span className="tick">local ai</span>
+            <span className="tick">references</span>
+          </div>
+          <LocalAiLinks />
+        </section>
+
         <section>
           <div className="sectionRule">
             <span className="tick">project signals</span>

@@ -1,16 +1,14 @@
 /**
  * Elfekky Core — the visual nucleus and the future agent/voice object.
  *
- * SVG + CSS transforms only: no WebGL, no canvas, no particles. At idle exactly
- * three things animate (nucleus opacity, segment ring, outer frame), which is the
- * budget set in docs/JARVIS_UI_REDESIGN.md §15.
+ * SVG + CSS transforms only: no WebGL, no canvas, no particles. Static mesh and
+ * orbit geometry add density without adding another animation loop.
  *
  * The North Star arc is drawn ON this object rather than beside it, so the
  * objective is physically part of the intelligence rather than a separate widget.
  *
- * `agentReady`, `listening` and `thinking` are DESIGNED BUT NOT WIRED — nothing
- * emits them until a local agent exists. The component accepts them so the later
- * slice is a data change, not a redesign.
+ * Voice states are driven by the Jarvis voice surface; the Core remains a visual
+ * state object and does not claim tool access or OS control.
  */
 
 export type CoreState =
@@ -35,9 +33,9 @@ interface Props {
   label: string;
 }
 
-const C = 60; // centre
-const R_DATA = 46;
-const R_SPRINT = 22;
+const C = 100; // centre
+const R_DATA = 74;
+const R_SPRINT = 36;
 
 /** Arc sweep: 260°, starting bottom-left, leaving a 100° gap for the hub. */
 const SWEEP = 260;
@@ -78,17 +76,17 @@ export function ElfekkyCore({ state, progress, sprintProgress = 0, pending = 0, 
   const clamp = (n: number) => Math.min(100, Math.max(0, n));
 
   /* 24 segment ticks — a dash pattern, not 24 elements. */
-  const segCirc = 2 * Math.PI * 34;
+  const segCirc = 2 * Math.PI * 56;
   const segDash = `1.5 ${(segCirc / 24 - 1.5).toFixed(2)}`;
 
   return (
-    <svg viewBox="0 0 120 120" role="img" aria-label={label}>
+    <svg className={`elfekkyCore state-${state}`} viewBox="0 0 200 200" role="img" aria-label={label}>
       {/* ── Outer frame: four corner brackets, counter-rotating ── */}
       <g className={stalled ? undefined : "ringFrame"} aria-hidden="true">
         {[45, 135, 225, 315].map((a) => (
           <path
             key={a}
-            d={arcPath(56, a - 15, 30)}
+            d={arcPath(90, a - 15, 30)}
             fill="none"
             stroke="var(--line-2)"
             strokeWidth="1"
@@ -114,7 +112,6 @@ export function ElfekkyCore({ state, progress, sprintProgress = 0, pending = 0, 
           /* Segmented so progress reads as instrumentation, not a smooth gauge. */
           strokeDasharray={`${dataLen} ${dataLen}`}
           strokeDashoffset={dataLen * (1 - clamp(progress) / 100)}
-          style={{ filter: `drop-shadow(0 0 3px ${"var(--core-glow)"})` }}
         />
         {/* Milestone ticks at 25 / 50 / 75% */}
         {[25, 50, 75].map((m) => {
@@ -136,11 +133,22 @@ export function ElfekkyCore({ state, progress, sprintProgress = 0, pending = 0, 
       </g>
 
       {/* ── Segment ring: 24 ticks via dasharray, slow reverse rotation ── */}
+      {/* Static orbital instrument: visual depth without particle effects. */}
+      <g className="orbitGeometry" aria-hidden="true">
+        <ellipse cx={C} cy={C} rx="68" ry="26" fill="none" stroke="var(--line-1)" strokeWidth="1" />
+        <ellipse cx={C} cy={C} rx="26" ry="68" fill="none" stroke="var(--line-1)" strokeWidth="1" />
+        <ellipse cx={C} cy={C} rx="68" ry="42" fill="none" stroke="var(--line-1)" strokeWidth="1" transform={`rotate(-28 ${C} ${C})`} />
+        {[0, 45, 90, 135].map((angle) => {
+          const [x, y] = pt(78, angle);
+          return <circle key={angle} cx={x} cy={y} r="2" fill="var(--core-dim)" />;
+        })}
+      </g>
+
       <circle
         className={stalled ? undefined : "ringSeg"}
         cx={C}
         cy={C}
-        r="34"
+        r="56"
         fill="none"
         stroke={state === "syncing" ? accent : "var(--line-2)"}
         strokeWidth="3"
@@ -152,7 +160,7 @@ export function ElfekkyCore({ state, progress, sprintProgress = 0, pending = 0, 
       {/* ── Scanner: only while syncing ── */}
       {state === "syncing" ? (
         <g className="scanner" aria-hidden="true">
-          <path d={arcPath(34, 0, 46)} fill="none" stroke={accent} strokeWidth="3" opacity="0.9" />
+          <path d={arcPath(56, 0, 46)} fill="none" stroke={accent} strokeWidth="3" opacity="0.9" />
         </g>
       ) : null}
 

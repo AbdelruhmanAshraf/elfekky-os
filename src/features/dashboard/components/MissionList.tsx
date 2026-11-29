@@ -15,6 +15,7 @@ import type { ActionItem } from "../../../types/domain";
 
 interface Props {
   actions: ActionItem[];
+  completedBig3: number;
   loading: boolean;
   pending: ReadonlySet<string>;
   pendingCompletions: ReadonlySet<string>;
@@ -32,6 +33,7 @@ function dueLabel(due: string | null): string | null {
 
 export function MissionList({
   actions,
+  completedBig3,
   loading,
   pending,
   pendingCompletions,
@@ -58,6 +60,14 @@ export function MissionList({
   }
 
   if (actions.length === 0) {
+    if (completedBig3 > 0) {
+      return (
+        <Empty title={`${completedBig3} Big 3 marked Done in Notion.`}>
+          No active missions are shown because their Notion status is <code>Done</code>.
+          Restore a task to <code>Next</code> if it still needs execution.
+        </Empty>
+      );
+    }
     return (
       <Empty title="No missions set for today.">
         Tick <code>Big 3</code> on three actions in Notion, then sync. Three is the

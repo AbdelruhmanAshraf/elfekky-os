@@ -17,6 +17,7 @@ import type { CanonicalSyncState } from "../useDashboard";
 interface Props {
   collected: number | null;
   syncState: CanonicalSyncState;
+  onOpenJarvis: () => void;
 }
 
 const egp = new Intl.NumberFormat("en-US");
@@ -30,7 +31,7 @@ function coreStateFrom(sync: CanonicalSyncState): CoreState {
   return "idle";
 }
 
-export function CoreField({ collected, syncState }: Props) {
+export function CoreField({ collected, syncState, onOpenJarvis }: Props) {
   const known = collected !== null;
   const percent = known ? Math.min(100, (collected / NORTH_STAR_EGP) * 100) : 0;
   const remaining = known ? Math.max(0, NORTH_STAR_EGP - collected) : null;
@@ -42,25 +43,39 @@ export function CoreField({ collected, syncState }: Props) {
     : `Elfekky Core. ${syncState.label}. Objective progress unknown.`;
 
   return (
-    <div className="coreRow">
-      <div className="coreArt">
-        <ElfekkyCore
-          state={state}
-          progress={percent}
-          sprintProgress={sprintPercent()}
-          pending={syncState.pendingCount}
-          label={spoken}
-        />
-        <div className="coreHub">
-          {/* Day already reads in the telemetry bar; repeating it here collided
-              with the nucleus. Only unconfirmed intent earns hub space. */}
-          {syncState.pendingCount > 0 ? (
-            <span className="hubCount">⧗ {syncState.pendingCount}</span>
-          ) : null}
+    <div className="coreCluster">
+      <div className="coreHousing">
+        <button
+          type="button"
+          className="coreArt jarvisLaunch"
+          onClick={onOpenJarvis}
+          aria-label="Start a voice call with Jarvis"
+        >
+          <ElfekkyCore
+            state={state}
+            progress={percent}
+            sprintProgress={sprintPercent()}
+            pending={syncState.pendingCount}
+            label={spoken}
+          />
+          <div className="coreHub">
+            <span className="jarvisWord">JARVIS</span>
+            <span className="hubProgress">AI CORE</span>
+            <span className="hubRemaining">AR · EN · LOCAL</span>
+            {syncState.pendingCount > 0 ? (
+              <span className="hubCount">⧗ {syncState.pendingCount}</span>
+            ) : null}
+          </div>
+        </button>
+
+        <div className="coreLegend">
+          <span className="tick">voice command core</span>
+          <span className="coreStateText on">CLICK TO TALK</span>
+          <span className="coreStateDetail" dir="auto">Hey Jarvis · إزيك يا جيرفس</span>
         </div>
       </div>
 
-      <div className="northStar">
+      <div className="northStar coreReadout">
         <span className="tick">objective · cash collected</span>
 
         <div className="nsFigure">

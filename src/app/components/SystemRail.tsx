@@ -12,7 +12,7 @@
  */
 
 export const NAV_ITEMS = [
-  { id: "Home", glyph: "◈" },
+  { id: "Home", glyph: "⌂" },
   { id: "Today", glyph: "◷" },
   { id: "Money", glyph: "₤" },
   { id: "Projects", glyph: "▤" },
@@ -54,7 +54,7 @@ export function SystemRail({ active, onSelect }: Props) {
       ))}
 
       <span className="railFoot tick" aria-hidden="true">
-        2.2
+        2.3
       </span>
     </nav>
   );
